@@ -112,8 +112,8 @@
         </div>
         <h2 class="subtitle has-text-centered" style="margin-top: 1rem;">
           GaussianRenderFormer renders 3D Gaussian splats with a neural network, with no rasterizer in the renderer.
-          Left in each video: the reference, a rasterization of the object's full splat. Right: our model from a
-          20,000-Gaussian input. Both objects were never seen in training.
+          Left in each video: the reference, a rasterization of the object's full splat. Right: our network's render of
+          a pruned copy of the same splat. Both objects were never seen in training.
         </h2>
       </div>
     </div>
@@ -177,7 +177,6 @@
   <section class="section hero is-light">
     <div class="container is-max-desktop">
       <h2 class="title is-3 has-text-centered">Held-out objects</h2>
-      <p class="has-text-centered" style="margin-bottom: 1rem;">Move across an image to compare the reference (left) with our render (right).</p>
       <div class="compare-grid">
         <div>
           <div class="compare">
@@ -235,8 +234,8 @@
         </div>
       </div>
       <p class="figure-caption">
-        Six objects never seen in training, chosen by hand for variety. Reference: a rasterization of each object's full
-        splat. Ours: GaussianRenderFormer from a 20,000-Gaussian input. PSNR on the crop around the object.
+        Six objects never seen in training. Reference: a rasterization of each object's full splat. Ours:
+        GaussianRenderFormer from a 20,000-Gaussian input. PSNR on the crop around the object.
       </p>
 
       <div class="columns is-centered" style="margin-top: 1.5rem;">
@@ -247,7 +246,7 @@
             <span class="compare-label left">Reference</span><span class="compare-label right">Ours</span>
             <div class="compare-handle"></div>
           </div>
-          <p class="figure-caption">A 3&times; zoom of the most detailed region of the last object, where the model softens the stone's texture.</p>
+          <p class="figure-caption">Up close, at 3&times; zoom on the last object: the model keeps the shapes but softens the stone's fine texture.</p>
         </div>
       </div>
     </div>
@@ -259,8 +258,7 @@
       <h2 class="title is-3 has-text-centered">Results</h2>
       <div class="content">
         <p>
-          On 300 objects never used during development, against renders of the full, unpruned splats (28 views per
-          object):
+          On 300 objects held out from training and development, compared with rasterizing the full splat:
         </p>
       </div>
       <div class="table-container">
@@ -269,7 +267,7 @@
             <tr><th>Renderer</th><th>PSNR (dB) &uarr;</th><th>SSIM &uarr;</th><th>LPIPS &darr;</th><th>Time per view</th></tr>
           </thead>
           <tbody>
-            <tr><td>gsplat on the 20k input</td><td>44.02</td><td>0.9954</td><td>0.0046</td><td>0.7 ms</td></tr>
+            <tr><td>Rasterizer (<a href="https://github.com/nerfstudio-project/gsplat" target="_blank">gsplat</a>), same pruned input</td><td>44.02</td><td>0.9954</td><td>0.0046</td><td>0.7 ms</td></tr>
             <tr><td><b>Ours</b></td><td><b>38.08</b></td><td><b>0.9814</b></td><td><b>0.0113</b></td><td>275 ms</td></tr>
             <tr><td>Ours without the footprint</td><td>36.67</td><td>0.9779</td><td>0.0140</td><td></td></tr>
           </tbody>
@@ -277,9 +275,10 @@
       </div>
       <div class="content">
         <p>
-          The gap to rasterization is not one of generalization: on its training objects the model scores 38.25 dB.
-          Our diagnostics are consistent with a bottleneck in the view decoder, though under-training is not ruled out.
-          Time on one NVIDIA L40S GPU at 512&times;512 pixels.
+          The rasterizer is still 6 dB ahead and about 400 times faster. The model scores almost the same on objects it
+          was trained on (38.25 dB), so the gap is not about unseen objects. Our tests suggest the bottleneck is in the
+          view decoder, but longer training might also close part of it. Times on one NVIDIA L40S GPU at
+          512&times;512 pixels.
         </p>
       </div>
 
@@ -294,9 +293,9 @@
         </div>
       </div>
       <p class="figure-caption">
-        A smooth 96-frame path around a held-out object, with the distance varying between 1.35 and 2.05 and no frame on a
-        training camera. The model renders every frame on its own and was never trained on sequences, and reaches
-        38.52 dB per frame on average over 30 held-out objects.
+        The camera orbits a held-out object while zooming in and out, through viewpoints the model never trained on.
+        Every frame is rendered on its own, and the model was never trained on video. Over 30 held-out objects, its
+        renders along such paths are about as accurate as on the standard test views (38.5 dB).
       </p>
 
       <h3 class="title is-4" style="margin-top: 2rem;">A real capture</h3>
@@ -326,13 +325,12 @@
       <h2 class="title is-3 has-text-centered">Limitations</h2>
       <div class="content">
         <ul>
-          <li>GaussianRenderFormer is not yet a practical replacement for a rasterizer: it stays several dB below
-            rasterizing the same input, is several hundred times slower and needs far more memory.</li>
-          <li>We train and evaluate on single objects viewed from outside. Rendering a full scene, with the camera
-            inside it, remains open.</li>
-          <li>It renders well only in its training configuration. Other input sizes, camera distances, resolutions and
-            fields of view cost it quality.</li>
-          <li>It uses only the view-independent color of each Gaussian and cannot relight.</li>
+          <li>GaussianRenderFormer is not yet a practical replacement for a rasterizer: it is several dB less accurate
+            on the same input, hundreds of times slower and needs far more memory.</li>
+          <li>We train and test on single objects seen from outside. Full scenes, with the camera inside them, remain
+            open.</li>
+          <li>Quality drops outside the training setup: other input sizes, camera distances, resolutions or fields of
+            view.</li>
         </ul>
       </div>
     </div>
